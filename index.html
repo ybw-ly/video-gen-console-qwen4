@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>Qwen4 出片台</title>
+<style>
+  :root { --bg:#11141a; --panel:#1a1f28; --panel2:#151a21; --line:#2c3442; --fg:#e6e9ef; --mut:#8b95a5; --ac:#4f8cff; --ok:#3fb950; --err:#f85149; --warn:#d29922; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.5 "Microsoft YaHei",system-ui,sans-serif; }
+  .wrap { max-width:1240px; margin:0 auto; padding:16px 18px 36px; }
+  h1 { font-size:19px; margin:0; }
+  h2 { font-size:15px; margin:16px 0 8px; }
+  .top { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:10px; }
+  .status { display:flex; gap:8px; flex-wrap:wrap; margin-left:auto; font-size:12px; }
+  .st { border:1px solid var(--line); background:var(--panel); border-radius:12px; padding:2px 10px; color:var(--mut); white-space:nowrap; }
+  .st b { color:var(--fg); font-weight:600; }
+  .st.ok b { color:var(--ok); } .st.err b { color:var(--err); } .st.warn b { color:var(--warn); }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px; margin-top:10px; }
+  .row { display:flex; gap:10px; align-items:center; margin-bottom:8px; flex-wrap:wrap; }
+  label { color:var(--mut); font-size:12px; }
+  select, input[type=text], input[type=number], textarea { background:var(--panel2); color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:6px 8px; font-size:13px; font-family:inherit; }
+  input[type=number] { width:78px; }
+  textarea { width:100%; line-height:1.6; resize:vertical; }
+  #story { min-height:190px; }
+  button { background:var(--ac); color:#fff; border:0; border-radius:6px; padding:7px 14px; cursor:pointer; font-size:13px; font-family:inherit; }
+  button.sec { background:var(--panel); border:1px solid var(--line); color:var(--fg); }
+  button.red { background:var(--err); }
+  button.danger { background:#3a1f1f; border:1px solid #5a2a2a; color:#ff8f88; }
+  button.mini { padding:3px 8px; font-size:12px; background:var(--panel); border:1px solid var(--line); color:var(--fg); }
+  button:disabled { opacity:.45; cursor:default; }
+  .muted { color:var(--mut); font-size:12px; }
+  .err { color:var(--err); }
+  .ok { color:var(--ok); }
+  a { color:#8ab4ff; }
+  code { background:#0d1015; padding:1px 4px; border-radius:4px; font-size:12px; }
+  pre { background:#0d1015; border:1px solid var(--line); border-radius:6px; padding:8px; overflow:auto; max-height:220px; margin:8px 0 0; font:12px/1.55 Consolas,monospace; white-space:pre-wrap; word-break:break-all; }
+  .grid2 { display:grid; grid-template-columns: 230px 1fr; gap:14px; align-items:start; }
+  @media (max-width:820px) { .grid2 { grid-template-columns:1fr; } }
+  .refbox { background:var(--panel2); border:1px solid var(--line); border-radius:6px; padding:6px; text-align:center; }
+  .refbox img { max-width:100%; max-height:190px; border-radius:4px; display:block; margin:0 auto; background:#fff; }
+  .params { display:flex; gap:12px 16px; align-items:center; flex-wrap:wrap; }
+  .params label { display:flex; align-items:center; gap:5px; color:var(--mut); }
+  .actions { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:10px; }
+  .msg { margin-top:8px; font-size:13px; min-height:20px; }
+  table.tasks { width:100%; border-collapse:collapse; margin-top:4px; font-size:13px; }
+  table.tasks th, table.tasks td { border-bottom:1px solid var(--line); padding:7px 6px; text-align:left; vertical-align:top; }
+  table.tasks th { color:var(--mut); font-weight:normal; font-size:12px; }
+  table.tasks tr.sel td { background:#1b2536; }
+  tr.sel td { background:#1b2536; }
+  .pill { padding:1px 8px; border-radius:10px; font-size:12px; white-space:nowrap; }
+  .pill.run { background:#193a25; color:var(--ok); }
+  .pill.err { background:#3a1f1f; color:var(--err); }
+  .pill.done { background:#20304a; color:#8ab4ff; }
+  .pill.idle { background:#2a2f3a; color:var(--mut); }
+  .pill.warn { background:#3a3219; color:#e3b341; }
+  .bar { height:8px; background:#0d1015; border:1px solid var(--line); border-radius:5px; overflow:hidden; margin:6px 0; }
+  .bar > i { display:block; height:100%; background:var(--ac); width:0; transition:width .3s; }
+  .shots { display:flex; gap:6px; flex-wrap:wrap; margin:6px 0; }
+  .shot { border:1px solid var(--line); background:var(--panel2); border-radius:5px; padding:2px 7px; font-size:12px; color:var(--mut); }
+  .shot.done { color:var(--ok); border-color:#274d33; } .shot.error { color:var(--err); border-color:#5a2a2a; } .shot.running { color:var(--warn); }
+  details summary { cursor:pointer; color:var(--mut); font-size:12px; margin-top:8px; }
+  video { width:100%; max-height:520px; background:#000; border-radius:6px; margin-top:8px; }
+  .sep { height:1px; background:var(--line); margin:10px 0; }
+  .hint { color:var(--mut); font-size:12px; }
+  .split { display:flex; gap:14px; flex-wrap:wrap; }
+  .split > .col { flex:1; min-width:260px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1>🎬 Qwen4 出片台</h1>
+    <span class="muted">剧情 / 参考图 / 分镜 → Qwen4 读图写计划 → 8790 真实 MiniMax H3 出片</span>
+    <div class="status" id="statusBox"></div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="margin-bottom:6px">
+      <b>① 剧情 / 文案</b>
+      <span class="muted">每句/每段写一个画面节拍；<code>#</code> 开头的行当注释忽略；写清人物、场景、动作、镜头、风格。成年角色，暧昧唯美可以，不写裸露/露骨色情。</span>
+      <span style="margin-left:auto"></span>
+      <button class="sec" id="btnStory">保存剧情</button>
+    </div>
+    <textarea id="story" spellcheck="false" placeholder="在这里写你的故事/剧情……"></textarea>
+    <div class="row" style="margin:6px 0 0">
+      <span class="muted" id="storyInfo">加载中…</span>
+      <span class="muted">文件：<WORKSPACE>\brain\surveys\20261221-video-console-qwen4\input\story.txt</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="grid2">
+      <div>
+        <div class="row" style="margin-bottom:6px"><b>② 参考图</b></div>
+        <div class="refbox"><img id="refImg" alt="参考图"></div>
+        <div class="muted" id="refInfo" style="margin-top:5px;word-break:break-all">-</div>
+      </div>
+      <div>
+        <div class="row">
+          <label>选择已有</label>
+          <select id="refSel" style="min-width:220px"></select>
+        </div>
+        <div class="row">
+          <label>上传新图</label>
+          <input type="file" id="refFile" accept=".png,.jpg,.jpeg,.webp,image/*">
+          <button class="sec" id="btnRefUpload">上传并选用</button>
+        </div>
+        <div class="hint">参考图只保存在本机 input 目录。上传同名 <code>ref01.png</code> 时会先自动备份旧图；也可以直接用「选择已有」切换 input 目录里的其它图。</div>
+        <div class="sep"></div>
+        <div class="row" style="margin-bottom:0">
+          <b>③ 出片参数</b>
+          <span class="hint">每镜按 17k+5 帧（5 秒=124 帧）和 24fps 计算；6 镜 5 秒 ≈ 29.75 秒。</span>
+        </div>
+        <div class="params" style="margin-top:8px">
+          <label>项目名 <input type="text" id="pName" style="width:190px" placeholder="留空自动 qwen4-月日-时分秒"></label>
+          <label>目标秒数 <select id="pSeconds">
+            <option value="30" selected>30</option><option value="60">60</option><option value="90">90</option><option value="120">120</option><option value="custom">自定义</option>
+          </select><input type="number" id="pSecondsCustom" style="display:none;width:76px" min="1" max="600" value="30"></label>
+          <label>分镜数 <input type="number" id="pShots" min="1" max="48" value="6"></label>
+          <label><input type="checkbox" id="pShotsAuto" checked> 按秒数自动</label>
+          <label>每镜秒数 <input type="number" id="pPerShot" min="0.5" max="60" step="0.1" value="5"></label>
+          <label>转场秒 <input type="number" id="pXfade" min="0" max="60" step="0.05" value="0.25"></label>
+          <label>画幅 <input type="text" id="pSize" value="864x480" style="width:92px"></label>
+          <label>步数 <input type="number" id="pSteps" min="1" max="100" value="4"></label>
+          <label>候选/镜 <input type="number" id="pCards" min="1" max="16" value="1"></label>
+          <label>参考图拆分 <select id="pSplit">
+            <option value="auto" selected>自动识别面板</option>
+            <option value="">不拆分</option>
+            <option value="grid:2x1">横切 2 格</option>
+            <option value="grid:3x1">横切 3 格</option>
+            <option value="grid:2x2">2×2 网格</option>
+          </select></label>
+        </div>
+        <div class="actions">
+          <button class="sec" id="btnPlan">只生成分镜</button>
+          <button id="btnRun">开始出片（真实 H3）</button>
+          <button class="sec" id="btnStopQwen">停止 Qwen4 释放显存</button>
+          <a class="muted" style="margin-left:4px" href="http://127.0.0.1:8790/" target="_blank">打开 8790 视频控制台 ↗</a>
+        </div>
+        <div class="msg" id="msg"></div>
+      </div>
+    </div>
+  </div>
+
+  <h2>当前 / 选中任务</h2>
+  <div class="card" id="detail"><div class="muted">还没有任务。写好剧情后点「只生成分镜」或「开始出片（真实 H3）」。</div></div>
+
+  <h2>从本页面启动的任务 <span class="muted" style="font-weight:normal">（持久登记，最近在前）</span></h2>
+  <div class="card" id="taskList"><div class="muted">加载中…</div></div>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let state = null, tasks = [], selectedId = null, pollTimer = null, stateTimer = null, lastPlanText = '';
+const ACTIVE_ST = ['queued','planning','stopping','trial','full'];
+
+function selectedTask(){ return tasks.find(t => t.id === selectedId) || null; }
+function secondsVal(){ const v = $('#pSeconds').value; return v === 'custom' ? Number($('#pSecondsCustom').value) : Number(v); }
+function shotsVal(){ return Math.max(1, parseInt($('#pShots').value || '1', 10)); }
+function autoShots(){ const s = Math.round(secondsVal() / Math.max(0.5, Number($('#pPerShot').value || 5))); $('#pShots').value = String(Math.max(1, s)); }
+
+function showMsg(text, cls){ const el = $('#msg'); el.className = 'msg ' + (cls || ''); el.textContent = text || ''; }
+
+function renderStatus(){
+  if(!state) return;
+  const q = state.qwen;
+  const qcls = q ? (q.loaded ? 'ok' : 'warn') : 'err';
+  const qtxt = q ? ('Qwen4 ' + q.port + ' <b>' + (q.loaded ? '已加载' : '未加载/待命') + '</b> · ctx ' + q.max_context) : 'Qwen4 离线（出片时会自动拉起）';
+  const vc = state.video_console;
+  const ctxt = vc && vc.service_ok ? '8790 <b>正常</b>' : '8790 <b>离线</b>';
+  const ccls = vc && vc.service_ok ? 'ok' : 'err';
+  const cq = state.comfy || {};
+  const comfy = cq.error ? '8188 <b>离线</b>' : ('8188 队列 <b>' + (cq.running||0) + '/' + (cq.pending||0) + '</b>');
+  const g = state.gpu || {};
+  const gtxt = ('error' in g) ? 'GPU ?' : ('GPU <b>' + g.used + ' / ' + (g.used + g.free) + ' MiB</b> · 空闲 ' + g.free);
+  const gcls = ('free' in g && g.free < 9000) ? 'warn' : '';
+  $('#statusBox').innerHTML = `
+    <span class="st ${qcls}">${qtxt}</span>
+    <span class="st ${ccls}">${ctxt}</span>
+    <span class="st ${(cq.running||cq.pending)?'warn':'ok'}">${comfy}</span>
+    <span class="st ${gcls}">${gtxt}</span>
+    ${state.active ? '<span class="st warn">运行中：<b>' + esc(state.active) + '</b></span>' : ''}`;
+}
+
+function renderRefs(){
+  const sel = $('#refSel');
+  const cur = state.current_ref || 'ref01.png';
+  sel.innerHTML = (state.refs || []).map(r => `<option value="${esc(r.name)}" ${r.name===cur?'selected':''}>${esc(r.name)} (${Math.round((r.size||0)/1024)} KB)</option>`).join('');
+  const img = $('#refImg');
+  const url = '/ref/' + encodeURIComponent(cur) + '?t=' + Date.now();
+  img.src = url;
+  $('#refInfo').textContent = '当前：' + cur + ' · <WORKSPACE>\\brain\\surveys\\20261221-video-console-qwen4\\input\\';
+}
+
+async function loadState(){
+  try {
+    state = await (await fetch('/api/state')).json();
+    renderStatus(); renderRefs();
+  } catch(e) {}
+}
+
+function pillHtml(st){
+  const cls = (st==='done'||st==='plan_done') ? 'done' : (st==='error'||st==='interrupted') ? 'err'
+    : ACTIVE_ST.includes(st) ? 'run' : (st==='paused' ? 'warn' : 'idle');
+  const txt = {queued:'排队',planning:'Qwen4写分镜',stopping:'停Qwen4',trial:'首镜试片',full:'整片续跑',done:'完成',plan_done:'仅分镜',error:'失败',interrupted:'中断',paused:'暂停'}[st] || st;
+  return `<span class="pill ${cls}">${esc(txt)}</span>`;
+}
+
+function renderDetail(){
+  const t = selectedTask();
+  const box = $('#detail');
+  if(!t){ box.innerHTML = '<div class="muted">还没有任务。</div>'; return; }
+  const total = t.progress_total || t.shots || 1;
+  const done = t.progress_done || 0;
+  const pct = Math.min(100, Math.round(done / total * 100));
+  let html = '';
+  html += `<div class="row" style="margin-bottom:4px"><b style="font-size:15px">${esc(t.id)}</b> ${pillHtml(t.status)}
+    <span class="muted">${esc(t.stage||'')}</span><span style="margin-left:auto"></span>
+    <span class="muted">${esc(t.created||'')}</span></div>`;
+  html += `<div class="muted">参数：目标 ${t.seconds}s · ${t.shots} 镜 × ${t.per_shot}s · ${esc(t.size)} · ${t.steps} 步 · ${t.cards} 卡 · 转场 ${t.xfade}s · 参考图 ${esc(t.ref||'')} · 拆分 ${esc(t.split_label||'不拆分')}</div>`;
+  html += `<div class="bar"><i style="width:${pct}%"></i></div><div class="muted">进度 ${done}/${total} 镜 (${pct}%) ${t.job_trial_id?('· trial '+esc(t.job_trial_id)):''} ${t.job_full_id?('· full '+esc(t.job_full_id)):''}</div>`;
+  if((t.shots_status||[]).length){
+    html += '<div class="shots">' + t.shots_status.map(s => `<span class="shot ${esc(s.status)}">${esc(s.id)} · ${esc(s.status)}${s.elapsed?(' · '+s.elapsed+'s'):''}${s.reused?' · 复用':''}</span>`).join('') + '</div>';
+  }
+  if(t.timeline){
+    const tl = t.timeline;
+    html += `<div class="muted">时间线：${tl.shot_count} 镜 · ${tl.total_frames} 帧 · ${tl.total_seconds}s（目标 ${tl.target_seconds}s，差 ${tl.delta_seconds}s，${tl.within_tolerance?'偏差内':'超出0.5s'}）</div>`;
+  }
+  if(t.plan_seconds){ html += `<div class="muted">Qwen4 分镜耗时 ${t.plan_seconds}s · prompt ${(t.plan_usage||{}).prompt_tokens} / completion ${(t.plan_usage||{}).completion_tokens} tokens · 计划 ${esc(t.saved_plan||t.plan_file||'')}</div>`; }
+  if(t.error){ html += `<div class="err" style="margin-top:6px">错误：${esc(t.error)}</div>`; }
+  if(t.final_url){
+    html += `<div class="sep"></div><div class="row" style="margin-bottom:0"><b>成片</b><a href="${esc(t.final_url)}" target="_blank">${esc(t.final_path||'')}</a></div>
+      <video controls preload="metadata" src="${esc(t.final_url)}"></video>`;
+    if(t.final_probe){ html += `<div class="muted" style="margin-top:4px">probe：${esc(JSON.stringify(t.final_probe))}</div>`; }
+  }
+  if((t.prompts||[]).length){
+    html += '<details open><summary>Qwen4 写出的分镜提示词（' + t.prompts.length + ' 镜）</summary><pre>' +
+      t.prompts.map(p => '#' + esc(p.id) + '\n' + esc(p.prompt)).join('\n\n') + '</pre></details>';
+  }
+  html += '<details><summary>运行日志（最近 30 行）</summary><pre>' + esc((t.logs_tail||[]).join('\n')) + '</pre></details>';
+  box.innerHTML = html;
+}
+
+function renderTasks(){
+  const box = $('#taskList');
+  if(!tasks.length){ box.innerHTML = '<div class="muted">暂无任务</div>'; return; }
+  box.innerHTML = `<table class="tasks"><tr><th>任务</th><th>启动</th><th>参数</th><th>进度</th><th>状态</th><th>最近日志</th><th></th></tr>` +
+    tasks.map(t => {
+      const last = (t.logs_tail || []).slice(-1)[0] || '';
+      const selCls = t.id === selectedId ? 'sel' : '';
+      return `<tr class="${selCls}">
+        <td><b>${esc(t.id)}</b><div class="muted">${esc(t.mode === 'plan' ? '仅分镜' : '真实出片')} · ${esc(t.ref||'')}</div></td>
+        <td class="muted">${esc(t.created||'')}</td>
+        <td class="muted">${t.seconds}s / ${t.shots}镜 / ${t.per_shot}s</td>
+        <td>${t.progress_done||0}/${t.progress_total||t.shots||'?'}</td>
+        <td>${pillHtml(t.status)}</td>
+        <td class="muted">${esc(last)}</td>
+        <td><button class="mini" onclick="selectTask('${esc(t.id)}')">查看</button></td>
+      </tr>`;
+    }).join('') + '</table>';
+  renderDetail();
+}
+
+window.selectTask = id => { selectedId = id; renderTasks(); };
+
+async function refreshTasks(){
+  try {
+    const d = await (await fetch('/api/tasks')).json();
+    tasks = d.tasks || [];
+    if(!selectedId || !tasks.some(t => t.id === selectedId)){
+      const act = tasks.find(t => t.id === d.active) || tasks[0];
+      selectedId = act ? act.id : null;
+    } else if(d.active && tasks.some(t => t.id === d.active)) {
+      // 运行中自动跟随当前任务
+      selectedId = d.active;
+    }
+    renderTasks();
+  } catch(e) {}
+}
+
+function payload(mode){
+  const body = {
+    name: $('#pName').value.trim(), story: $('#story').value,
+    seconds: secondsVal(), per_shot: Number($('#pPerShot').value || 5),
+    shots: shotsVal(), xfade: Number($('#pXfade').value || 0),
+    size: $('#pSize').value.trim(), steps: Number($('#pSteps').value || 4),
+    cards: Number($('#pCards').value || 1), ref: $('#refSel').value || 'ref01.png',
+    split: $('#pSplit').value
+  };
+  return body;
+}
+
+async function waitSelectNew(name){
+  selectedId = name; await refreshTasks(); await loadState();
+}
+
+async function start(kind){
+  const btns = [$('#btnRun'), $('#btnPlan')];
+  btns.forEach(b => b.disabled = true);
+  showMsg(kind === 'run' ? '提交出片任务中…' : '提交分镜任务中…');
+  try {
+    const r = await fetch('/api/' + kind, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload(kind))});
+    const d = await r.json();
+    if(!r.ok || d.error) { showMsg('失败：' + (d.error || ('HTTP ' + r.status)), 'err'); return; }
+    showMsg((kind==='run' ? '已开始出片任务：' : '已开始生成分镜：') + d.id);
+    await waitSelectNew(d.id);
+  } catch(e) { showMsg('请求失败：' + e.message, 'err'); }
+  finally { btns.forEach(b => b.disabled = false); }
+}
+
+$('#btnStory').onclick = async () => {
+  const r = await fetch('/api/story', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({text: $('#story').value})});
+  const d = await r.json();
+  if(d.ok) showMsg('剧情已保存（' + d.chars + ' 字）→ ' + d.path, 'ok'); else showMsg('保存失败：' + (d.error||''), 'err');
+  updateStoryInfo();
+};
+function updateStoryInfo(){
+  const v = $('#story').value;
+  const lines = v.split(/\r?\n/).filter(x => x.trim() && !x.trim().startsWith('#')).length;
+  $('#storyInfo').textContent = `当前 ${v.length} 字 · ${lines} 个有效节拍（# 注释不计）`;
+}
+$('#story').oninput = updateStoryInfo;
+
+$('#pSeconds').onchange = () => {
+  $('#pSecondsCustom').style.display = $('#pSeconds').value === 'custom' ? 'inline-block' : 'none';
+  if($('#pShotsAuto').checked) autoShots();
+};
+$('#pSecondsCustom').oninput = () => { if($('#pShotsAuto').checked) autoShots(); };
+$('#pPerShot').oninput = () => { if($('#pShotsAuto').checked) autoShots(); };
+$('#pShots').oninput = () => { $('#pShotsAuto').checked = false; };
+
+$('#btnPlan').onclick = () => start('plan');
+$('#btnRun').onclick = () => start('run');
+$('#btnStopQwen').onclick = async () => {
+  if(!confirm('停止 Qwen4 释放显存？（之后出片/聊天会自动重新拉起）')) return;
+  showMsg('正在停止 Qwen4…');
+  try { const d = await (await fetch('/api/stop_qwen', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'})).json(); showMsg(d.stopped ? 'Qwen4 已停止' : ('Qwen4 状态：' + (d.note || '仍在停止')), 'ok'); await loadState(); }
+  catch(e) { showMsg('停止失败：' + e.message, 'err'); }
+};
+
+$('#refSel').onchange = async () => {
+  const name = $('#refSel').value;
+  const r = await fetch('/api/ref/select', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name})});
+  const d = await r.json();
+  if(d.ok){ await loadState(); showMsg('参考图已切换：' + name, 'ok'); } else showMsg('切换失败：' + (d.error||''), 'err');
+};
+$('#btnRefUpload').onclick = async () => {
+  const f = $('#refFile').files[0];
+  if(!f){ showMsg('先选择一个图片文件', 'err'); return; }
+  if(f.size > 25 * 1024 * 1024){ showMsg('图片超过 25MB', 'err'); return; }
+  showMsg('上传参考图中…');
+  const dataUrl = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(f); });
+  const r = await fetch('/api/ref/upload', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name: f.name, data_url: dataUrl})});
+  const d = await r.json();
+  if(r.ok && d.ok){ await loadState(); showMsg('参考图已上传并选用：' + d.name + '（' + Math.round(d.size/1024) + ' KB）', 'ok'); $('#refFile').value = ''; }
+  else showMsg('上传失败：' + (d.error || ('HTTP ' + r.status)), 'err');
+};
+
+async function init(){
+  try {
+    const st = await (await fetch('/api/story')).json();
+    $('#story').value = st.text || '';
+    updateStoryInfo();
+  } catch(e) {}
+  await loadState();
+  await refreshTasks();
+  pollTimer = setInterval(refreshTasks, 2200);
+  stateTimer = setInterval(loadState, 5000);
+}
+init();
+</script>
+</body>
+</html>
